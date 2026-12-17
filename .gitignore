@@ -7,3 +7,5 @@ inbox/*
 
 __pycache__/
 .venv/
+venv/
+.tiles_cache.json
