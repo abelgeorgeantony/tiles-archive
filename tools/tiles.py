@@ -41,7 +41,7 @@ THUMBS_DIR = ROOT / "thumbs"
 DIST_DIR = ROOT / "dist" / "packs"
 METADATA = ROOT / "metadata.json"
 
-EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 THUMB_MAX = 256
 SCHEMA_VERSION = 1
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -142,6 +142,8 @@ def ask_category(src: Path) -> str | None:
 
 def make_thumbnail(src: Path, dest: Path) -> None:
     with Image.open(src) as img:
+        if img.mode == "I;16":
+            img = img.point(lambda v: v / 256.0, "L")
         has_alpha = "A" in img.getbands() or img.mode == "P"
         img = img.convert("RGBA" if has_alpha else "RGB")
         img.thumbnail((THUMB_MAX, THUMB_MAX))
@@ -214,6 +216,7 @@ def cmd_build(args) -> int:
             try:
                 with Image.open(f) as img:
                     width, height = img.size
+                    frame_count = getattr(img, "n_frames", 1)
             except Exception as e:  # any decode problem is a user error
                 errors.append(f"{rel}: cannot read image ({e})")
                 continue
@@ -228,7 +231,7 @@ def cmd_build(args) -> int:
             if args.force or not unchanged or not thumb_path.exists():
                 make_thumbnail(f, thumb_path)
 
-            cat_tiles.append({
+            tile_entry = {
                 "id": tile_id,
                 "name": pretty(f.stem),
                 "category": cat.name,
@@ -238,7 +241,11 @@ def cmd_build(args) -> int:
                 "height": height,
                 "sizeBytes": f.stat().st_size,
                 "sha256": digest,
-            })
+            }
+            if frame_count > 1:
+                tile_entry["animated"] = True
+                tile_entry["frameCount"] = frame_count
+            cat_tiles.append(tile_entry)
 
         if not cat_tiles:
             continue

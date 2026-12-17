@@ -32,7 +32,7 @@ git push
 
 ## Rules `build` enforces
 - category folders and file names: lowercase `a-z 0-9 _ -` (`add` fixes names for you)
-- images: png, jpg, jpeg, webp. No sub-folders inside a category.
+- images: png, jpg, jpeg, webp, gif. No sub-folders inside a category.
 - ids are `<category>__<file name>`, so renaming/moving a tile creates a *new* tile.
 
 ## Removing a category
